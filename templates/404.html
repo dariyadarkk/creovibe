@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}{% if error_code == 500 %}500 — Ошибка сервера{% else %}404 — Страница не найдена{% endif %} — Crevibe{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center">
+    <div class="py-5">
+        {% if error_code == 500 %}
+        <i class="bi bi-exclamation-triangle-fill text-danger" style="font-size:6rem"></i>
+        <h1 class="display-1 fw-bold text-danger mt-3">500</h1>
+        <h3 class="text-muted">Ошибка сервера</h3>
+        <p class="text-muted">Что-то пошло не так. Мы уже работаем над исправлением.</p>
+        {% else %}
+        <i class="bi bi-compass text-muted" style="font-size:6rem"></i>
+        <h1 class="display-1 fw-bold text-muted mt-3">404</h1>
+        <h3 class="text-muted">Страница не найдена</h3>
+        <p class="text-muted">Страница, которую вы ищете, не существует или была перемещена.</p>
+        {% endif %}
+        <a href="{{ url_for('index') }}" class="btn btn-primary btn-lg mt-3 px-5">
+            <i class="bi bi-house-fill me-2"></i>На главную
+        </a>
+    </div>
+</div>
+{% endblock %}

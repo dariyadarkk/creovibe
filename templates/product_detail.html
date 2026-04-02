@@ -1,0 +1,270 @@
+{% extends 'base.html' %}
+{% block title %}{{ product.name }} — Crevibe{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Каталог</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('index') }}?category={{ product.category }}">{{ product.category }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ product.name }}</li>
+        </ol>
+    </nav>
+
+    <!-- Product main section -->
+    <div class="row g-4 mb-5">
+        <!-- Image -->
+        <div class="col-lg-6">
+            <div class="product-detail-img-wrap rounded-3 overflow-hidden shadow-lg bg-light">
+                <img src="{{ product.image_url or 'https://via.placeholder.com/800x600/e9ecef/6c757d?text=Crevibe' }}"
+                     class="img-fluid w-100 product-detail-img" alt="{{ product.name }}"
+                     onerror="this.src='https://via.placeholder.com/800x600/e9ecef/6c757d?text=Crevibe'">
+            </div>
+        </div>
+
+        <!-- Details -->
+        <div class="col-lg-6">
+            <span class="badge bg-secondary mb-2">{{ product.category }}</span>
+            <h2 class="fw-bold mb-2">{{ product.name }}</h2>
+
+            <!-- Rating summary -->
+            <div class="d-flex align-items-center gap-2 mb-3">
+                {% set full = avg_rating|round(0,'floor')|int %}
+                <div class="d-flex gap-1">
+                    {% for i in range(5) %}
+                    <i class="bi {% if i < full %}bi-star-fill text-warning{% elif (avg_rating - i) >= 0.5 %}bi-star-half text-warning{% else %}bi-star text-muted{% endif %}"></i>
+                    {% endfor %}
+                </div>
+                <span class="fw-bold">{{ avg_rating }}</span>
+                <span class="text-muted">({{ reviews|length }} отзывов, {{ comments|length }} комментариев)</span>
+            </div>
+
+            <p class="text-muted mb-4" style="line-height:1.7">{{ product.description }}</p>
+
+            <!-- Seller -->
+            <div class="d-flex align-items-center gap-2 mb-3 p-3 bg-light rounded-3">
+                <div class="avatar-circle bg-primary text-white">{{ product.seller_name[0]|upper }}</div>
+                <div>
+                    <div class="fw-bold">{{ product.seller_name }}</div>
+                    <small class="text-muted"><i class="bi bi-scissors me-1"></i>Мастер</small>
+                </div>
+            </div>
+
+            <!-- Price -->
+            <div class="price-block bg-primary bg-opacity-10 border border-primary rounded-3 p-3 mb-4">
+                <div class="d-flex align-items-center justify-content-between">
+                    <span class="display-6 fw-bold text-primary">{{ "{:,.0f}".format(product.price) }} ₸ </span>
+                        <small class="text-muted">Цена за изделие</small>
+                </div>
+            </div>
+
+            <!-- Action buttons -->
+            {% if session.get('user_id') %}
+                {% if session.get('role') != 'salesman' %}
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <form method="POST" action="{{ url_for('cart_add', product_id=product.id) }}" class="flex-grow-1">
+                        <button class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-cart-plus-fill me-2"></i>В корзину
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+                <div class="d-flex gap-2">
+                    <form method="POST" action="{{ url_for('favorites_toggle', product_id=product.id) }}" class="flex-grow-1">
+                        <button class="btn w-100 {% if product.id in fav_ids %}btn-danger{% else %}btn-outline-danger{% endif %}">
+                            <i class="bi {% if product.id in fav_ids %}bi-heart-fill{% else %}bi-heart{% endif %} me-1"></i>
+                            {% if product.id in fav_ids %}В избранном{% else %}В избранное{% endif %}
+                        </button>
+                    </form>
+                    <form method="POST" action="{{ url_for('wishlist_toggle', product_id=product.id) }}" class="flex-grow-1">
+                        <button class="btn w-100 {% if product.id in wish_ids %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                            <i class="bi {% if product.id in wish_ids %}bi-bookmark-fill{% else %}bi-bookmark{% endif %} me-1"></i>
+                            {% if product.id in wish_ids %}В желаемом{% else %}В желаемое{% endif %}
+                        </button>
+                    </form>
+                </div>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg w-100">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Войдите, чтобы купить
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ─── Reviews & Comments ─────────────────────────────────────────────── -->
+    <div class="row g-4">
+        <!-- Reviews -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 pt-4 pb-0">
+                    <h5 class="fw-bold"><i class="bi bi-star-fill text-warning me-2"></i>Отзывы ({{ reviews|length }})</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Add review form -->
+                    {% if session.get('user_id') and session.get('role') != 'salesman' %}
+                        {% if not user_review %}
+                        <div class="add-review-form bg-light rounded-3 p-3 mb-3">
+                            <h6 class="fw-bold mb-2">Оставить отзыв</h6>
+                            <form method="POST" action="{{ url_for('add_review', product_id=product.id) }}">
+                                <div class="mb-2">
+                                    <label class="form-label small fw-bold">Оценка</label>
+                                    <div class="star-rating-input d-flex gap-1 mb-2">
+                                        {% for i in range(5, 0, -1) %}
+                                        <input type="radio" id="star{{ i }}" name="rating" value="{{ i }}" class="d-none star-input">
+                                        <label for="star{{ i }}" class="star-label fs-4 cursor-pointer" title="{{ i }} звёзд">
+                                            <i class="bi bi-star-fill text-muted"></i>
+                                        </label>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <textarea class="form-control" name="text" rows="3"
+                                              placeholder="Поделитесь впечатлениями о картине..." required
+                                              maxlength="1000"></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-warning btn-sm">
+                                    <i class="bi bi-send-fill me-1"></i>Отправить отзыв
+                                </button>
+                            </form>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info alert-sm mb-3 py-2">
+                            <i class="bi bi-info-circle me-1"></i>Вы уже оставили отзыв на этот товар
+                        </div>
+                        {% endif %}
+                    {% endif %}
+
+                    <!-- Reviews list -->
+                    {% if reviews %}
+                    <div class="reviews-list" style="max-height:400px;overflow-y:auto">
+                        {% for r in reviews %}
+                        <div class="review-item border-bottom pb-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="avatar-circle-sm bg-warning text-dark">{{ r.username[0]|upper }}</div>
+                                    <strong class="small">{{ r.username }}</strong>
+                                </div>
+                                <div class="d-flex gap-1">
+                                    {% for i in range(5) %}
+                                    <i class="bi {% if i < r.rating %}bi-star-fill text-warning{% else %}bi-star text-muted{% endif %} small"></i>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <p class="mt-2 mb-1 small">{{ r.text }}</p>
+                            <small class="text-muted">{{ r.created_at[:10] }}</small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center py-3">
+                        <i class="bi bi-chat-square display-6 d-block mb-2"></i>Пока нет отзывов
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Comments -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white border-0 pt-4 pb-0">
+                    <h5 class="fw-bold"><i class="bi bi-chat-dots-fill text-primary me-2"></i>Комментарии ({{ comments|length }})</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Add comment form -->
+                    {% if session.get('user_id') %}
+                    <div class="bg-light rounded-3 p-3 mb-3">
+                        <form method="POST" action="{{ url_for('add_comment', product_id=product.id) }}">
+                            <div class="mb-2">
+                                <textarea class="form-control" name="text" rows="2"
+                                          placeholder="Задайте вопрос или оставьте комментарий..."
+                                          required maxlength="1000"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <i class="bi bi-send-fill me-1"></i>Отправить
+                            </button>
+                        </form>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-light mb-3 py-2 text-center">
+                        <a href="{{ url_for('login') }}">Войдите</a>, чтобы оставить комментарий
+                    </div>
+                    {% endif %}
+
+                    <!-- Comments list -->
+                    {% if comments %}
+                    <div class="comments-list" style="max-height:400px;overflow-y:auto">
+                        {% for c in comments %}
+                        <div class="comment-item border-bottom pb-2 mb-2">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <div class="avatar-circle-sm bg-primary text-white">{{ c.username[0]|upper }}</div>
+                                <strong class="small">{{ c.username }}</strong>
+                                <small class="text-muted ms-auto">{{ c.created_at[:10] }}</small>
+                            </div>
+                            <p class="mb-0 small ps-4 ms-2">{{ c.text }}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center py-3">
+                        <i class="bi bi-chat display-6 d-block mb-2"></i>Пока нет комментариев
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ─── Related products ───────────────────────────────────────────────── -->
+    {% if related %}
+    <div class="mt-5">
+        <h5 class="fw-bold mb-3"><i class="bi bi-grid-3x3-gap text-secondary me-2"></i>Похожие работы</h5>
+        <div class="row row-cols-2 row-cols-md-4 g-3">
+            {% for p in related %}
+            <div class="col">
+                <a href="{{ url_for('product_detail', product_id=p.id) }}" class="text-decoration-none">
+                    <div class="card border-0 shadow-sm h-100 product-card">
+                        <img src="{{ p.image_url or 'https://via.placeholder.com/400x300' }}"
+                             class="card-img-top" alt="{{ p.name }}"
+                             style="height:150px;object-fit:cover"
+                             onerror="this.src='https://via.placeholder.com/400x300'">
+                        <div class="card-body p-2">
+                            <p class="small fw-bold mb-1 text-dark">{{ p.name }}</p>
+                            <p class="small text-primary fw-bold mb-0">{{ "{:,.0f}".format(p.price) }} ₸ </p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Interactive star rating
+document.querySelectorAll('.star-label').forEach((label, index, labels) => {
+    label.addEventListener('mouseover', () => {
+        labels.forEach((l, i) => {
+            l.querySelector('i').className = i >= index
+                ? 'bi bi-star-fill text-warning'
+                : 'bi bi-star text-muted';
+        });
+    });
+    label.addEventListener('click', () => {
+        const input = document.getElementById(label.htmlFor);
+        if (input) input.checked = true;
+    });
+});
+document.querySelector('.star-rating-input')?.addEventListener('mouseleave', () => {
+    const checked = document.querySelector('.star-input:checked');
+    const labels = document.querySelectorAll('.star-label');
+    if (!checked) {
+        labels.forEach(l => l.querySelector('i').className = 'bi bi-star-fill text-muted');
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}История покупок — Crevibe{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+        <div>
+            <h2 class="fw-bold mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>История покупок</h2>
+            <p class="text-muted mb-0 mt-1">Все ваши заказы на платформе Crevibe</p>
+        </div>
+        <a href="{{ url_for('index') }}" class="btn btn-outline-primary">
+            <i class="bi bi-grid me-1"></i>В каталог
+        </a>
+    </div>
+
+    <!-- ── STATS CARDS ──────────────────────────────────────────────────── -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm h-100 text-center p-3">
+                <div class="display-6 fw-bold text-primary">{{ orders | length if current_status == 'all' else (status_counts.values() | sum) }}</div>
+                <div class="text-muted small mt-1">Всего заказов</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm h-100 text-center p-3">
+                <div class="display-6 fw-bold text-success">{{ "{:,.0f}".format(total_spent) }} ₸</div>
+                <div class="text-muted small mt-1">Потрачено (без отменённых)</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm h-100 text-center p-3">
+                <div class="display-6 fw-bold text-info">{{ total_items }}</div>
+                <div class="text-muted small mt-1">Куплено товаров</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm h-100 text-center p-3">
+                <div class="display-6 fw-bold text-warning">{{ status_counts.get('delivered', 0) }}</div>
+                <div class="text-muted small mt-1">Доставлено успешно</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── STATUS FILTER ────────────────────────────────────────────────── -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a href="{{ url_for('purchases') }}"
+           class="btn btn-sm {% if current_status == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+            Все <span class="badge bg-white text-dark ms-1">{{ status_counts.values() | sum }}</span>
+        </a>
+        {% for s_key, s_info in status_labels.items() %}
+        {% set cnt = status_counts.get(s_key, 0) %}
+        <a href="{{ url_for('purchases', status=s_key) }}"
+           class="btn btn-sm {% if current_status == s_key %}btn-{{ s_info[1] }}{% else %}btn-outline-secondary{% endif %}">
+            {{ s_info[0] }}
+            {% if cnt > 0 %}<span class="badge bg-white text-dark ms-1">{{ cnt }}</span>{% endif %}
+        </a>
+        {% endfor %}
+    </div>
+
+    <!-- ── ORDER LIST ────────────────────────────────────────────────────── -->
+    {% if not orders %}
+    <div class="text-center py-5">
+        <i class="bi bi-bag-x display-1 text-muted opacity-40"></i>
+        <h5 class="mt-3 text-muted">Заказов с таким статусом нет</h5>
+        {% if current_status != 'all' %}
+        <a href="{{ url_for('purchases') }}" class="btn btn-outline-primary mt-2">Показать все</a>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="d-flex flex-column gap-4">
+        {% for o in orders %}
+        <div class="card shadow-sm border-0 overflow-hidden">
+
+            <!-- Order header -->
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 bg-white border-bottom py-3">
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                    <div>
+                        <span class="fw-bold fs-6">Заказ №{{ o.order.id }}</span>
+                        <div class="text-muted" style="font-size:.82rem">
+                            <i class="bi bi-calendar3 me-1"></i>{{ o.order.created_at[:16].replace('T',' ') }}
+                        </div>
+                    </div>
+                    <span class="badge bg-{{ o.status_color }} px-3 py-2">{{ o.status_label }}</span>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('order_detail', order_id=o.order.id) }}"
+                       class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-eye me-1"></i>Детали
+                    </a>
+                    {% if o.order.status == 'pending' %}
+                    <form method="POST" action="{{ url_for('order_cancel', order_id=o.order.id) }}"
+                          onsubmit="return confirm('Отменить заказ?')">
+                        <button class="btn btn-sm btn-outline-danger">Отменить</button>
+                    </form>
+                    {% endif %}
+                    {% if o.order.status == 'delivered' %}
+                    <a href="{{ url_for('order_detail', order_id=o.order.id) }}"
+                       class="btn btn-sm btn-outline-warning">
+                        <i class="bi bi-arrow-return-left me-1"></i>Возврат / Жалоба
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Items -->
+            <ul class="list-group list-group-flush">
+                {% for item in o.order_items %}
+                <li class="list-group-item px-4 py-3">
+                    <div class="d-flex gap-3 align-items-center">
+                        {% if item.product_image %}
+                        <img src="{{ item.product_image }}" alt="{{ item.product_name }}"
+                             style="width:56px;height:56px;object-fit:cover;border-radius:10px;flex-shrink:0">
+                        {% else %}
+                        <div class="bg-light d-flex align-items-center justify-content-center rounded flex-shrink-0"
+                             style="width:56px;height:56px;">
+                            <i class="bi bi-image text-muted fs-5"></i>
+                        </div>
+                        {% endif %}
+                        <div class="flex-grow-1 min-width-0">
+                            <div class="fw-semibold text-truncate">{{ item.product_name }}</div>
+                            <small class="text-muted">
+                                {{ item.quantity }} шт. × {{ "{:,.0f}".format(item.price) }} ₸
+                            </small>
+                        </div>
+                        <div class="fw-bold text-primary text-nowrap">
+                            {{ "{:,.0f}".format(item.price * item.quantity) }} ₸
+                        </div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+
+            <!-- Footer -->
+            <div class="card-footer bg-light d-flex justify-content-between align-items-center flex-wrap gap-2 py-3">
+                <small class="text-muted">
+                    <i class="bi bi-geo-alt me-1"></i>{{ o.order.delivery_address or 'Адрес не указан' }}
+                </small>
+                <div class="fw-bold fs-6">
+                    Итого: <span class="text-primary">{{ "{:,.0f}".format(o.order.total_price) }} ₸</span>
+                </div>
+            </div>
+
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

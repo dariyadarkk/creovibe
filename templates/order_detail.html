@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+{% block title %}Заказ №{{ order.id }} — Crevibe{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('orders') }}">Мои заказы</a></li>
+            <li class="breadcrumb-item active">Заказ №{{ order.id }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <!-- Order info -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center bg-white border-bottom">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-receipt me-2 text-primary"></i>Заказ №{{ order.id }}</h5>
+                    <span class="badge bg-{{ status_color }} fs-6 px-3 py-2">{{ status_label }}</span>
+                </div>
+                <div class="card-body p-0">
+                    <!-- Status timeline -->
+                    <div class="px-4 py-3 border-bottom">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            {% set steps = [('pending', 'Ожидает', 'clock'), ('confirmed', 'Подтверждён', 'check-circle'), ('shipped', 'Отправлен', 'truck'), ('delivered', 'Доставлен', 'house-check')] %}
+                            {% set step_indices = {'pending': 0, 'confirmed': 1, 'shipped': 2, 'delivered': 3, 'cancelled': -1} %}
+                            {% set cur_idx = step_indices.get(order.status, 0) %}
+                            {% for step_key, step_label, step_icon in steps %}
+                            {% set s_idx = loop.index0 %}
+                            <div class="text-center flex-fill" style="min-width:70px;">
+                                <div class="rounded-circle mx-auto d-flex align-items-center justify-content-center mb-1
+                                    {% if order.status == 'cancelled' %}bg-light text-muted
+                                    {% elif s_idx < cur_idx %}bg-success text-white
+                                    {% elif s_idx == cur_idx %}bg-primary text-white
+                                    {% else %}bg-light text-muted{% endif %}"
+                                     style="width:40px;height:40px;">
+                                    <i class="bi bi-{{ step_icon }}"></i>
+                                </div>
+                                <small class="{% if s_idx == cur_idx and order.status != 'cancelled' %}fw-bold text-primary{% else %}text-muted{% endif %}">
+                                    {{ step_label }}
+                                </small>
+                            </div>
+                            {% if not loop.last %}
+                            <div class="flex-fill border-top mt-3" style="max-width:30px;"></div>
+                            {% endif %}
+                            {% endfor %}
+                            {% if order.status == 'cancelled' %}
+                            <div class="text-center flex-fill" style="min-width:70px;">
+                                <div class="rounded-circle mx-auto d-flex align-items-center justify-content-center mb-1 bg-danger text-white"
+                                     style="width:40px;height:40px;">
+                                    <i class="bi bi-x-circle"></i>
+                                </div>
+                                <small class="fw-bold text-danger">Отменён</small>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Items -->
+                    <ul class="list-group list-group-flush">
+                        {% for item in items %}
+                        <li class="list-group-item px-4 py-3">
+                            <div class="d-flex gap-3 align-items-center">
+                                {% if item.product_image %}
+                                <img src="{{ item.product_image }}" alt="{{ item.product_name }}"
+                                     style="width:64px;height:64px;object-fit:cover;border-radius:10px;">
+                                {% else %}
+                                <div class="bg-light d-flex align-items-center justify-content-center rounded"
+                                     style="width:64px;height:64px;">
+                                    <i class="bi bi-image text-muted fs-4"></i>
+                                </div>
+                                {% endif %}
+                                <div class="flex-grow-1">
+                                    <div class="fw-semibold">{{ item.product_name }}</div>
+                                    <small class="text-muted">Количество: {{ item.quantity }}</small>
+                                    {% set item_status_info = status_labels.get(item.item_status, (item.item_status, 'secondary')) %}
+                                    <span class="badge bg-{{ item_status_info[1] }} ms-2">{{ item_status_info[0] }}</span>
+                                </div>
+                                <div class="text-end">
+                                    <div class="fw-bold text-primary">{{ "{:,.0f}".format(item.price * item.quantity) }} ₸ </div>
+                                    <small class="text-muted">{{ item.quantity }} × {{ "{:,.0f}".format(item.price) }} ₸ </small>
+                                </div>
+                            </div>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="card-footer bg-light d-flex justify-content-between fw-bold fs-5">
+                    <span>Итого:</span>
+                    <span class="text-primary">{{ "{:,.0f}".format(order.total_price) }} ₸ </span>
+                </div>
+            </div>
+
+            {% if order.status == 'pending' and order.buyer_id == session['user_id'] %}
+            <form method="POST" action="{{ url_for('order_cancel', order_id=order.id) }}"
+                  onsubmit="return confirm('Вы уверены, что хотите отменить заказ?')">
+                <button class="btn btn-outline-danger">
+                    <i class="bi bi-x-circle me-1"></i>Отменить заказ
+                </button>
+            </form>
+            {% endif %}
+
+            {% if order.status == 'delivered' and order.buyer_id == session['user_id'] %}
+            <div class="card border-0 shadow-sm mt-4">
+                <div class="card-header bg-white border-bottom">
+                    <h6 class="mb-0 fw-semibold"><i class="bi bi-shield-exclamation me-2 text-warning"></i>Проблемы с заказом</h6>
+                </div>
+                <div class="card-body d-flex flex-column gap-3">
+
+                    <!-- Complaint block -->
+                    {% if complaint %}
+                    <div>
+                        {% set cs = complaint_status_labels.get(complaint.status, (complaint.status, 'secondary')) %}
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <i class="bi bi-flag-fill text-danger"></i>
+                            <span class="fw-semibold">Жалоба</span>
+                            <span class="badge bg-{{ cs[1] }}">{{ cs[0] }}</span>
+                        </div>
+                        <p class="text-muted small mb-1"><strong>Причина:</strong> {{ complaint.reason }}</p>
+                        <p class="text-muted small mb-0">{{ complaint.description }}</p>
+                        {% if complaint.response %}
+                        <div class="mt-2 p-2 rounded" style="background:#f0f7ff">
+                            <small class="fw-semibold text-primary">Ответ администратора:</small>
+                            <p class="mb-0 small">{{ complaint.response }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <a href="{{ url_for('complaint_submit', order_id=order.id) }}" class="btn btn-outline-danger">
+                        <i class="bi bi-flag me-1"></i>Подать жалобу
+                    </a>
+                    {% endif %}
+
+                    <hr class="my-1">
+
+                    <!-- Return block -->
+                    {% if return_req %}
+                    <div>
+                        {% set rs = return_status_labels.get(return_req.status, (return_req.status, 'secondary')) %}
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <i class="bi bi-arrow-return-left text-warning"></i>
+                            <span class="fw-semibold">Заявка на возврат</span>
+                            <span class="badge bg-{{ rs[1] }}">{{ rs[0] }}</span>
+                        </div>
+                        <p class="text-muted small mb-1"><strong>Причина:</strong> {{ return_req.reason }}</p>
+                        <p class="text-muted small mb-0">{{ return_req.description }}</p>
+                        {% if return_req.response %}
+                        <div class="mt-2 p-2 rounded" style="background:#f0fff4">
+                            <small class="fw-semibold text-success">Ответ продавца/администратора:</small>
+                            <p class="mb-0 small">{{ return_req.response }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <a href="{{ url_for('return_submit', order_id=order.id) }}" class="btn btn-outline-warning">
+                        <i class="bi bi-arrow-return-left me-1"></i>Оформить возврат
+                    </a>
+                    {% endif %}
+
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Aside: delivery info -->
+        <div class="col-lg-4">
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-white border-bottom">
+                    <h6 class="mb-0 fw-semibold"><i class="bi bi-geo-alt text-primary me-2"></i>Адрес доставки</h6>
+                </div>
+                <div class="card-body">
+                    <p class="mb-1">{{ order.delivery_address or 'Не указан' }}</p>
+                </div>
+            </div>
+
+            {% if order.comment %}
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-white border-bottom">
+                    <h6 class="mb-0 fw-semibold"><i class="bi bi-chat-left-text text-primary me-2"></i>Комментарий</h6>
+                </div>
+                <div class="card-body">
+                    <p class="mb-0 text-muted">{{ order.comment }}</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white border-bottom">
+                    <h6 class="mb-0 fw-semibold"><i class="bi bi-person text-primary me-2"></i>Покупатель</h6>
+                </div>
+                <div class="card-body">
+                    <p class="mb-1 fw-semibold">{{ buyer.username }}</p>
+                    <small class="text-muted">{{ buyer.email }}</small>
+                </div>
+            </div>
+
+            <div class="mt-3 text-muted small">
+                <i class="bi bi-clock me-1"></i>Создан: {{ order.created_at[:16] }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

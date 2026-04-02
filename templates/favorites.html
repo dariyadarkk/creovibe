@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}Избранное — Crevibe{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h2 class="fw-bold mb-4"><i class="bi bi-heart-fill text-danger me-2"></i>Избранное</h2>
+
+    {% if items %}
+    <p class="text-muted mb-3">Сохранено картин: <strong>{{ items|length }}</strong></p>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 g-4">
+        {% for p in items %}
+        <div class="col">
+            <div class="card product-card h-100 border-0 shadow-sm">
+                <div class="product-img-wrap position-relative overflow-hidden">
+                    <img src="{{ p.image_url or 'https://via.placeholder.com/600x400' }}"
+                         class="card-img-top product-img" alt="{{ p.name }}"
+                         onerror="this.src='https://via.placeholder.com/600x400/e9ecef/6c757d?text=Crevibe'">
+                    <span class="badge bg-dark bg-opacity-75 position-absolute top-0 start-0 m-2">{{ p.category }}</span>
+                    <!-- Remove from favorites -->
+                    <div class="product-actions position-absolute top-0 end-0 m-2">
+                        <form method="POST" action="{{ url_for('favorites_toggle', product_id=p.id) }}">
+                            <button type="submit" class="btn btn-danger btn-sm rounded-circle shadow-sm"
+                                    title="Убрать из избранного">
+                                <i class="bi bi-heart-fill"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <h6 class="card-title fw-bold">{{ p.name }}</h6>
+                    <p class="card-text text-muted small flex-grow-1 line-clamp-2">{{ p.description }}</p>
+                    <!-- Rating -->
+                    <div class="mb-1 d-flex align-items-center gap-1">
+                        {% set full = p.avg_rating|round(0,'floor')|int %}
+                        {% for i in range(5) %}
+                        <i class="bi {% if i < full %}bi-star-fill text-warning{% else %}bi-star text-muted{% endif %} small"></i>
+                        {% endfor %}
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-bold text-primary">{{ "{:,.0f}".format(p.price) }} ₸ </span>
+                        <small class="text-muted"><i class="bi bi-person-fill me-1"></i>{{ p.seller_name }}</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('product_detail', product_id=p.id) }}"
+                           class="btn btn-outline-secondary btn-sm flex-grow-1">
+                            <i class="bi bi-eye"></i> Подробнее
+                        </a>
+                        {% if session.get('role') != 'salesman' %}
+                        <form method="POST" action="{{ url_for('cart_add', product_id=p.id) }}" class="flex-grow-1">
+                            <button type="submit" class="btn btn-primary btn-sm w-100">
+                                <i class="bi bi-cart-plus"></i> В корзину
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="text-center py-5">
+        <i class="bi bi-heart display-1 text-muted"></i>
+        <h4 class="mt-3 text-muted">Список избранного пуст</h4>
+        <p class="text-muted">Нажмите <i class="bi bi-heart text-danger"></i> на понравившейся картине</p>
+        <a href="{{ url_for('index') }}" class="btn btn-primary mt-2 px-5">
+            <i class="bi bi-grid me-1"></i>Перейти в каталог
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

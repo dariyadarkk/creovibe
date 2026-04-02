@@ -1,0 +1,451 @@
+{% extends 'base.html' %}
+{% block title %}Панель администратора — Crevibe{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4 px-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold mb-0"><i class="bi bi-shield-check text-danger me-2"></i>Панель администратора</h2>
+        <span class="badge bg-danger fs-6 px-3 py-2">Admin</span>
+    </div>
+
+    <!-- Stats cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card stat-card border-0 shadow-sm text-center p-3 bg-primary text-white">
+                <i class="bi bi-people-fill display-5 mb-2"></i>
+                <h2 class="fw-bold mb-1">{{ stats.users }}</h2>
+                <div class="small opacity-75">Пользователей</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card border-0 shadow-sm text-center p-3 bg-success text-white">
+                <i class="bi bi-palette-fill display-5 mb-2"></i>
+                <h2 class="fw-bold mb-1">{{ stats.products }}</h2>
+                <div class="small opacity-75">Товаров</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card border-0 shadow-sm text-center p-3 bg-warning text-dark">
+                <i class="bi bi-star-fill display-5 mb-2"></i>
+                <h2 class="fw-bold mb-1">{{ stats.reviews }}</h2>
+                <div class="small opacity-75">Отзывов</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card stat-card border-0 shadow-sm text-center p-3 bg-info text-white">
+                <i class="bi bi-chat-dots-fill display-5 mb-2"></i>
+                <h2 class="fw-bold mb-1">{{ stats.comments }}</h2>
+                <div class="small opacity-75">Комментариев</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs mb-3" id="adminTabs" role="tablist">
+        <li class="nav-item">
+            <button class="nav-link active fw-bold" data-bs-toggle="tab" data-bs-target="#usersTab">
+                <i class="bi bi-people me-1"></i>Пользователи ({{ users|length }})
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#productsTab">
+                <i class="bi bi-palette me-1"></i>Товары ({{ products|length }})
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#reviewsTab">
+                <i class="bi bi-star me-1"></i>Отзывы ({{ reviews|length }})
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#commentsTab">
+                <i class="bi bi-chat-dots me-1"></i>Комментарии ({{ comments|length }})
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#complaintsTab">
+                <i class="bi bi-flag me-1"></i>Жалобы
+                {% set open_cnt = complaints | selectattr('status', 'equalto', 'open') | list | length %}
+                {% if open_cnt > 0 %}<span class="badge bg-danger ms-1">{{ open_cnt }}</span>{% endif %}
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#returnsTab">
+                <i class="bi bi-arrow-return-left me-1"></i>Возвраты
+                {% set pending_cnt = returns | selectattr('status', 'equalto', 'pending') | list | length %}
+                {% if pending_cnt > 0 %}<span class="badge bg-warning text-dark ms-1">{{ pending_cnt }}</span>{% endif %}
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+
+        <!-- ── USERS TAB ───────────────────────────────────────────────────── -->
+        <div class="tab-pane fade show active" id="usersTab">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th class="ps-4">ID</th>
+                                    <th>Пользователь</th>
+                                    <th>Email</th>
+                                    <th>Роль</th>
+                                    <th>Дата регистрации</th>
+                                    <th class="text-center">Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for u in users %}
+                                <tr {% if u.id == session.get('user_id') %}class="table-active"{% endif %}>
+                                    <td class="ps-4 text-muted small">{{ u.id }}</td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="avatar-circle-sm
+                                                {% if u.role == 'admin' %}bg-danger
+                                                {% elif u.role == 'salesman' %}bg-warning text-dark
+                                                {% else %}bg-primary{% endif %} text-white">
+                                                {{ u.username[0]|upper }}
+                                            </div>
+                                            <span class="fw-bold">{{ u.username }}</span>
+                                            {% if u.id == session.get('user_id') %}<span class="badge bg-secondary">Вы</span>{% endif %}
+                                        </div>
+                                    </td>
+                                    <td class="text-muted small">{{ u.email or '—' }}</td>
+                                    <td>
+                                        <span class="badge {% if u.role == 'admin' %}bg-danger{% elif u.role == 'salesman' %}bg-warning text-dark{% else %}bg-primary{% endif %}">
+                                            {% if u.role == 'admin' %}Администратор
+                                            {% elif u.role == 'salesman' %}Продавец
+                                            {% else %}Покупатель{% endif %}
+                                        </span>
+                                    </td>
+                                    <td class="text-muted small">{{ u.created_at[:10] if u.created_at else '—' }}</td>
+                                    <td class="text-center">
+                                        {% if u.id != session.get('user_id') %}
+                                        <div class="d-flex justify-content-center gap-1">
+                                            <!-- Change role -->
+                                            <form method="POST" action="{{ url_for('admin_change_role', user_id=u.id) }}" class="d-flex gap-1">
+                                                <select name="role" class="form-select form-select-sm" style="width:110px">
+                                                    <option value="user" {% if u.role=='user' %}selected{% endif %}>Покупатель</option>
+                                                    <option value="salesman" {% if u.role=='salesman' %}selected{% endif %}>Продавец</option>
+                                                    <option value="admin" {% if u.role=='admin' %}selected{% endif %}>Admin</option>
+                                                </select>
+                                                <button type="submit" class="btn btn-outline-primary btn-sm" title="Сменить роль">
+                                                    <i class="bi bi-pencil-fill"></i>
+                                                </button>
+                                            </form>
+                                            <!-- Delete -->
+                                            <form method="POST" action="{{ url_for('admin_delete_user', user_id=u.id) }}">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm"
+                                                        onclick="return confirm('Удалить пользователя {{ u.username }}?')"
+                                                        title="Удалить пользователя">
+                                                    <i class="bi bi-trash3-fill"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                        {% else %}
+                                        <span class="text-muted small">Текущий пользователь</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── PRODUCTS TAB ───────────────────────────────────────────────── -->
+        <div class="tab-pane fade" id="productsTab">
+            <div class="d-flex justify-content-end mb-2">
+                <a href="{{ url_for('salesman_add') }}" class="btn btn-success btn-sm">
+                    <i class="bi bi-plus-lg me-1"></i>Добавить товар
+                </a>
+            </div>
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th class="ps-4">Товар</th>
+                                    <th>Категория</th>
+                                    <th>Продавец</th>
+                                    <th class="text-center">Рейтинг</th>
+                                    <th class="text-end">Цена</th>
+                                    <th class="text-center">Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for p in products %}
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <img src="{{ p.image_url or 'https://via.placeholder.com/60x45' }}"
+                                                 style="width:60px;height:45px;object-fit:cover;border-radius:4px"
+                                                 alt="{{ p.name }}"
+                                                 onerror="this.src='https://via.placeholder.com/60x45'">
+                                            <a href="{{ url_for('product_detail', product_id=p.id) }}"
+                                               class="text-decoration-none fw-bold">{{ p.name }}</a>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge bg-secondary">{{ p.category }}</span></td>
+                                    <td class="text-muted small">{{ p.seller_name }}</td>
+                                    <td class="text-center">
+                                        {% if p.avg_rating > 0 %}
+                                        <span class="text-warning fw-bold">&#9733; {{ p.avg_rating }}</span>
+                                        <small class="text-muted d-block">({{ p.review_count }})</small>
+                                        {% else %}
+                                        <span class="text-muted small">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end fw-bold text-primary">{{ "{:,.0f}".format(p.price) }} ₸ </td>
+                                    <td class="text-center">
+                                        <div class="d-flex justify-content-center gap-1">
+                                            <a href="{{ url_for('salesman_edit', product_id=p.id) }}"
+                                               class="btn btn-outline-primary btn-sm" title="Редактировать">
+                                                <i class="bi bi-pencil-fill"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-outline-danger btn-sm"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#deleteModal{{ p.id }}"
+                                                    title="Удалить товар">
+                                                <i class="bi bi-trash3-fill"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <!-- Delete modal for {{ p.name }} -->
+                                <div class="modal fade" id="deleteModal{{ p.id }}" tabindex="-1" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered">
+                                        <div class="modal-content border-0 shadow">
+                                            <div class="modal-header bg-danger text-white">
+                                                <h5 class="modal-title"><i class="bi bi-trash3-fill me-2"></i>Удаление товара</h5>
+                                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <form method="POST" action="{{ url_for('admin_delete_product', product_id=p.id) }}">
+                                                <div class="modal-body">
+                                                    <p class="mb-2">Вы удаляете товар: <strong>{{ p.name }}</strong></p>
+                                                    <p class="text-muted small mb-3">Продавец получит уведомление с указанной причиной.</p>
+                                                    <label class="form-label fw-semibold">Причина удаления <span class="text-danger">*</span></label>
+                                                    <textarea class="form-control" name="reason" rows="3"
+                                                              placeholder="Опишите причину удаления товара для продавца…" required></textarea>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                                                    <button type="submit" class="btn btn-danger">
+                                                        <i class="bi bi-trash3-fill me-1"></i>Удалить товар
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── REVIEWS TAB ────────────────────────────────────────────────── -->
+        <div class="tab-pane fade" id="reviewsTab">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th class="ps-4">Пользователь</th>
+                                    <th>Товар</th>
+                                    <th>Оценка</th>
+                                    <th>Текст отзыва</th>
+                                    <th>Дата</th>
+                                    <th class="text-center">Удалить</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in reviews %}
+                                <tr>
+                                    <td class="ps-4 fw-bold small">{{ r.username }}</td>
+                                    <td class="text-muted small">{{ r.product_name }}</td>
+                                    <td>
+                                        <div class="d-flex gap-1">
+                                            {% for i in range(5) %}
+                                            <i class="bi {% if i < r.rating %}bi-star-fill text-warning{% else %}bi-star text-muted{% endif %} small"></i>
+                                            {% endfor %}
+                                        </div>
+                                    </td>
+                                    <td class="small" style="max-width:250px">
+                                        <span class="line-clamp-2">{{ r.text }}</span>
+                                    </td>
+                                    <td class="text-muted small">{{ r.created_at[:10] }}</td>
+                                    <td class="text-center">
+                                        <form method="POST" action="{{ url_for('admin_delete_review', review_id=r.id) }}">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm"
+                                                    onclick="return confirm('Удалить этот отзыв?')"
+                                                    title="Удалить отзыв">
+                                                <i class="bi bi-trash3-fill"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── COMMENTS TAB ───────────────────────────────────────────────── -->
+        <div class="tab-pane fade" id="commentsTab">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th class="ps-4">Пользователь</th>
+                                    <th>Товар</th>
+                                    <th>Комментарий</th>
+                                    <th>Дата</th>
+                                    <th class="text-center">Удалить</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for c in comments %}
+                                <tr>
+                                    <td class="ps-4 fw-bold small">{{ c.username }}</td>
+                                    <td class="text-muted small">{{ c.product_name }}</td>
+                                    <td class="small" style="max-width:300px">
+                                        <span class="line-clamp-2">{{ c.text }}</span>
+                                    </td>
+                                    <td class="text-muted small">{{ c.created_at[:10] }}</td>
+                                    <td class="text-center">
+                                        <form method="POST" action="{{ url_for('admin_delete_comment', comment_id=c.id) }}">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm"
+                                                    onclick="return confirm('Удалить этот комментарий?')"
+                                                    title="Удалить комментарий">
+                                                <i class="bi bi-trash3-fill"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── COMPLAINTS TAB ─────────────────────────────────────────────── -->
+        <div class="tab-pane fade" id="complaintsTab">
+            {% if not complaints %}
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-flag display-3 opacity-30"></i>
+                <p class="mt-3">Жалоб нет</p>
+            </div>
+            {% else %}
+            <div class="d-flex flex-column gap-3">
+                {% for c in complaints %}
+                {% set cs = complaint_status_labels.get(c.status, (c.status, 'secondary')) %}
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header d-flex justify-content-between align-items-center bg-white border-bottom flex-wrap gap-2">
+                        <div>
+                            <span class="fw-semibold">Жалоба на заказ №{{ c.order_id }}</span>
+                            <small class="text-muted ms-2">{{ c.created_at[:16] }}</small>
+                        </div>
+                        <span class="badge bg-{{ cs[1] }}">{{ cs[0] }}</span>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-1"><strong>Покупатель:</strong> {{ c.buyer_name }}</p>
+                        <p class="mb-1"><strong>Причина:</strong> {{ c.reason }}</p>
+                        <p class="mb-3 text-muted">{{ c.description }}</p>
+                        {% if c.response %}
+                        <div class="p-2 rounded mb-3" style="background:#f0f7ff">
+                            <small class="fw-semibold text-primary">Ваш ответ:</small>
+                            <p class="mb-0 small">{{ c.response }}</p>
+                        </div>
+                        {% endif %}
+                        {% if c.status in ('open','in_review') %}
+                        <form method="POST" action="{{ url_for('complaint_respond', complaint_id=c.id) }}" class="d-flex flex-column gap-2">
+                            <textarea class="form-control" name="response" rows="2" placeholder="Ответ покупателю…"></textarea>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button type="submit" name="status" value="in_review" class="btn btn-info btn-sm text-white">
+                                    <i class="bi bi-eye me-1"></i>На рассмотрении
+                                </button>
+                                <button type="submit" name="status" value="resolved" class="btn btn-success btn-sm">
+                                    <i class="bi bi-check-circle me-1"></i>Решена
+                                </button>
+                                <button type="submit" name="status" value="rejected" class="btn btn-danger btn-sm">
+                                    <i class="bi bi-x-circle me-1"></i>Отклонить
+                                </button>
+                            </div>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- ── RETURNS TAB ───────────────────────────────────────────────── -->
+        <div class="tab-pane fade" id="returnsTab">
+            {% if not returns %}
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-arrow-return-left display-3 opacity-30"></i>
+                <p class="mt-3">Заявок на возврат нет</p>
+            </div>
+            {% else %}
+            <div class="d-flex flex-column gap-3">
+                {% for r in returns %}
+                {% set rs = return_status_labels.get(r.status, (r.status, 'secondary')) %}
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header d-flex justify-content-between align-items-center bg-white border-bottom flex-wrap gap-2">
+                        <div>
+                            <span class="fw-semibold">Возврат по заказу №{{ r.order_id }}</span>
+                            <small class="text-muted ms-2">{{ r.created_at[:16] }}</small>
+                        </div>
+                        <span class="badge bg-{{ rs[1] }}">{{ rs[0] }}</span>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-1"><strong>Покупатель:</strong> {{ r.buyer_name }}</p>
+                        <p class="mb-1"><strong>Сумма заказа:</strong> {{ "{:,.0f}".format(r.total_price) }} ₸ </p>
+                        <p class="mb-1"><strong>Причина:</strong> {{ r.reason }}</p>
+                        <p class="mb-3 text-muted">{{ r.description }}</p>
+                        {% if r.response %}
+                        <div class="p-2 rounded mb-3" style="background:#f0fff4">
+                            <small class="fw-semibold text-success">Ответ:</small>
+                            <p class="mb-0 small">{{ r.response }}</p>
+                        </div>
+                        {% endif %}
+                        {% if r.status == 'pending' %}
+                        <form method="POST" action="{{ url_for('return_respond', return_id=r.id) }}" class="d-flex flex-column gap-2">
+                            <textarea class="form-control" name="response" rows="2" placeholder="Ответ покупателю…" required></textarea>
+                            <div class="d-flex gap-2">
+                                <button type="submit" name="status" value="approved" class="btn btn-success btn-sm">
+                                    <i class="bi bi-check-circle me-1"></i>Одобрить
+                                </button>
+                                <button type="submit" name="status" value="rejected" class="btn btn-danger btn-sm">
+                                    <i class="bi bi-x-circle me-1"></i>Отклонить
+                                </button>
+                            </div>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+    </div><!-- /tab-content -->
+</div>
+{% endblock %}

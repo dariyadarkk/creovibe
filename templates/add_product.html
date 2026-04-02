@@ -1,0 +1,114 @@
+﻿{% extends 'base.html' %}
+{% block title %}Добавить изделие — Crevibe{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <nav aria-label="breadcrumb" class="mb-3">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('salesman_dashboard') }}">Мои товары</a></li>
+                    <li class="breadcrumb-item active">Добавить картину</li>
+                </ol>
+            </nav>
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-success text-white py-3">
+                    <h5 class="mb-0 fw-bold"><i class="bi bi-plus-circle-fill me-2"></i>Добавить новое изделие</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('salesman_add') }}" novalidate>
+                        <!-- Name -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Название картины <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name"
+                                   placeholder="Например: «Вязаный свитер из мериноса»"
+                                   value="{{ form_data.get('name', '') }}" required maxlength="200">
+                        </div>
+
+                        <!-- Description -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Описание <span class="text-danger">*</span></label>
+                            <textarea class="form-control" name="description" rows="4"
+                                      placeholder="Опишите изделие: материал, размеры, техника, сроки изготовления..."
+                                      required maxlength="2000">{{ form_data.get('description', '') }}</textarea>
+                            <small class="text-muted">Хорошее описание помогает покупателям принять решение</small>
+                        </div>
+
+                        <div class="row g-3">
+                            <!-- Price -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Цена () <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" name="price"
+                                           placeholder="0" min="1" step="100"
+                                           value="{{ form_data.get('price', '') }}" required>
+                                    <span class="input-group-text"></span>
+                                </div>
+                            </div>
+
+                            <!-- Category -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Категория</label>
+                                <select class="form-select" name="category">
+                                    {% for cat in categories %}
+                                    <option value="{{ cat }}" {% if form_data.get('category') == cat %}selected{% endif %}>
+                                        {{ cat }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Image URL -->
+                        <div class="mb-4 mt-3">
+                            <label class="form-label fw-bold">Ссылка на изображение</label>
+                            <input type="url" class="form-control" name="image_url"
+                                   placeholder="https://example.com/image.jpg"
+                                   value="{{ form_data.get('image_url', '') }}" id="imageUrlInput">
+                            <small class="text-muted">Вставьте прямую ссылку на фото вашей картины</small>
+                            <!-- Preview -->
+                            <div id="imagePreview" class="mt-2 d-none">
+                                <img id="previewImg" src="" alt="Предпросмотр"
+                                     class="img-fluid rounded-3 shadow-sm" style="max-height:200px">
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-success btn-lg flex-grow-1">
+                                <i class="bi bi-check-lg me-1"></i>Добавить изделие
+                            </button>
+                            <a href="{{ url_for('salesman_dashboard') }}" class="btn btn-outline-secondary btn-lg">
+                                Отмена
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const urlInput = document.getElementById('imageUrlInput');
+const preview  = document.getElementById('imagePreview');
+const img      = document.getElementById('previewImg');
+
+urlInput.addEventListener('input', function() {
+    const val = this.value.trim();
+    if (val) {
+        img.src = val;
+        preview.classList.remove('d-none');
+        img.onerror = () => preview.classList.add('d-none');
+    } else {
+        preview.classList.add('d-none');
+    }
+});
+if (urlInput.value.trim()) {
+    img.src = urlInput.value.trim();
+    preview.classList.remove('d-none');
+}
+</script>
+{% endblock %}

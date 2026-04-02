@@ -1,0 +1,134 @@
+﻿{% extends 'base.html' %}
+{% block title %}Регистрация — Crevibe{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card border-0 shadow-lg">
+                <div class="card-body p-4 p-md-5">
+                    <div class="text-center mb-4">
+                        <i class="bi bi-scissors text-warning display-4"></i>
+                        <h3 class="fw-bold mt-2">Регистрация</h3>
+                        <p class="text-muted small">Присоединяйтесь к Crevibe</p>
+                    </div>
+
+                    <form method="POST" action="{{ url_for('register') }}" novalidate>
+                        <!-- Username -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">ИМЯБОЛЬНИКА <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-person text-muted"></i></span>
+                                <input type="text" class="form-control" name="username"
+                                       placeholder="Минимум 3 символа" required minlength="3"
+                                       value="{{ form_data.get('username', '') }}">
+                            </div>
+                        </div>
+
+                        <!-- Email -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">EMAIL <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-envelope text-muted"></i></span>
+                                <input type="email" class="form-control" name="email"
+                                       placeholder="your@email.com" required
+                                       value="{{ form_data.get('email', '') }}">
+                            </div>
+                        </div>
+
+                        <!-- Password -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">ПАРОЛЬ <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-lock text-muted"></i></span>
+                                <input type="password" class="form-control" name="password"
+                                       placeholder="Минимум 3 символа" required minlength="3" id="regPass">
+                            </div>
+                        </div>
+
+                        <!-- Confirm password -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">ПОДТВЕРДИТЕ ПАРОЛЬ <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-lock-fill text-muted"></i></span>
+                                <input type="password" class="form-control" name="confirm_password"
+                                       placeholder="Повторите пароль" required id="regPassConfirm">
+                            </div>
+                            <div id="passMatchMsg" class="form-text"></div>
+                        </div>
+
+                        <!-- Role -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">ТИП АККАУНТА <span class="text-danger">*</span></label>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="radio" class="btn-check" name="role" id="roleUser"
+                                           value="user" {% if form_data.get('role','user') == 'user' %}checked{% endif %}>
+                                    <label class="btn btn-outline-primary w-100" for="roleUser">
+                                        <i class="bi bi-person-circle d-block fs-4 mb-1"></i>
+                                        <span class="small fw-bold">Покупатель</span>
+                                        <span class="d-block text-muted" style="font-size:0.7rem">Покупай и оставляй отзывы</span>
+                                    </label>
+                                </div>
+                                <div class="col-6">
+                                    <input type="radio" class="btn-check" name="role" id="roleSalesman"
+                                           value="salesman" {% if form_data.get('role') == 'salesman' %}checked{% endif %}>
+                                    <label class="btn btn-outline-warning w-100" for="roleSalesman">
+                                        <i class="bi bi-scissors d-block fs-4 mb-1 text-warning"></i>
+                                        <span class="small fw-bold">Мастер</span>
+                                        <span class="d-block text-muted" style="font-size:0.7rem">Продавай свои изделия</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Agreement -->
+                        <div class="mb-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="agree" id="agreeCheck" required>
+                                <label class="form-check-label small" for="agreeCheck">
+                                    Я принимаю
+                                    <a href="{{ url_for('terms') }}" target="_blank">пользовательское соглашение</a>
+                                    и
+                                    <a href="{{ url_for('privacy') }}" target="_blank">политику конфиденциальности</a>
+                                    <span class="text-danger">*</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 btn-lg fw-bold">
+                            <i class="bi bi-person-plus-fill me-2"></i>Зарегистрироваться
+                        </button>
+                    </form>
+
+                    <div class="text-center mt-4">
+                        <span class="text-muted small">Уже есть аккаунт? </span>
+                        <a href="{{ url_for('login') }}" class="fw-bold text-decoration-none">Войти</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const pass = document.getElementById('regPass');
+const conf = document.getElementById('regPassConfirm');
+const msg  = document.getElementById('passMatchMsg');
+
+function checkMatch() {
+    if (!conf.value) { msg.textContent = ''; return; }
+    if (pass.value === conf.value) {
+        msg.textContent = '✓ Пароли совпадают';
+        msg.className = 'form-text text-success';
+    } else {
+        msg.textContent = '✗ Пароли не совпадают';
+        msg.className = 'form-text text-danger';
+    }
+}
+pass.addEventListener('input', checkMatch);
+conf.addEventListener('input', checkMatch);
+</script>
+{% endblock %}
